@@ -4,7 +4,7 @@
 //   node ses/dok.mjs
 // Uzay sahnesinin zamanları (çetele, uzaydaki sözler) galaksi.js / suru.js dışarı veriyorsa oradan okunur; vermiyorsa ses/zaman.json kullanılır.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import * as esbuild from 'esbuild';
-const BU = path.dirname(fileURLToPath(import.meta.url)), KOK = path.resolve(BU, '..'), ARA = path.join(BU, process.env.TEB_DIL === 'en' ? '_ara-en' : '_ara'); fs.mkdirSync(ARA, { recursive: true });
+const BU = path.dirname(fileURLToPath(import.meta.url)), KOK = path.resolve(BU, '..'), EK = process.env.TEB_DIL && process.env.TEB_DIL !== 'tr' ? '-' + process.env.TEB_DIL : '', ARA = path.join(BU, '_ara' + EK); fs.mkdirSync(ARA, { recursive: true });
 // Sınama: TEB_PLAN='dere=14,suru=18' adım sürelerini yalnız bu döküm için değiştirir (kaynak dosyaya dokunmaz)
 const degis = Object.fromEntries((process.env.TEB_PLAN || '').split(',').filter(Boolean).map(a => a.split('='))), eklenti = { name: 'plan', setup(b) { b.onLoad({ filter: /cekirdek\/plan\.js$/ }, a => { let k = fs.readFileSync(a.path, 'utf8'); for (const [ad, v] of Object.entries(degis)) k = k.replace(new RegExp(`(ad: '${ad}',\\s*sure: )[\\d.]+`), `$1${v}`); return { contents: k, loader: 'js' }; }); } };
 /** Kaynak modülü node için derleyip yükler (ikili varlık içe aktarmaları dahil). */

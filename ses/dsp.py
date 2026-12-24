@@ -1,7 +1,7 @@
 """Ortak ses araçları: süzgeç, yankı, karışım kanalı, ölçüm. Hepsi 48 kHz, kayan noktalı, (2, n) stereo ya da (n,) mono."""
 import os, sys, json, subprocess, numpy as np, scipy.signal as ss, scipy.fft as sf
 from numba import njit
-SR = 48000; KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); EK = '-en' if os.environ.get('TEB_DIL') == 'en' else ''; ARA = os.path.join(KOK, 'ses', '_ara' + EK); os.makedirs(ARA, exist_ok=True)   # TEB_DIL=en: İngilizce sürümün sesi ayrı klasörlere
+SR = 48000; KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); _DIL = os.environ.get('TEB_DIL', 'tr'); EK = '' if _DIL in ('', 'tr') else '-' + _DIL; ARA = os.path.join(KOK, 'ses', '_ara' + EK); os.makedirs(ARA, exist_ok=True)   # TEB_DIL=en/zh: başka dillerin sesi ayrı klasörlere
 R = lambda tohum: np.random.Generator(np.random.PCG64(tohum))
 db = lambda d: 10 ** (d / 20)
 def desibel(x): return 20 * np.log10(np.maximum(np.abs(x), 1e-12))

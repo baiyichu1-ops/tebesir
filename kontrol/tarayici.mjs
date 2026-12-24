@@ -1,5 +1,4 @@
 // Görünmez tarayıcı + derleme. Bütün önizleme ve film araçları bunu kullanır.
-import { chromium } from 'playwright-core';
 import * as esbuild from 'esbuild';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 export const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,8 +25,11 @@ export async function derle(giris, { kucult = false } = {}) {
   return s.outputFiles[0].text;
 }
 export async function ac(js, { en = 1920, boy = 1080, sessiz = false, baslik = 'tebesir' } = {}) {
-  const t = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true,
-    args: ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--js-flags=--max-old-space-size=8192', '--autoplay-policy=no-user-gesture-required'] });
+  const { chromium } = await import('playwright-core');
+  const mac = process.platform === 'darwin', chrome = mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => fs.existsSync(p));
+  const gpuArgs = mac ? ['--use-angle=metal', '--enable-gpu'] : ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader', '--no-sandbox'];
+  const t = await chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), headless: true,
+    args: ['--headless=new', ...gpuArgs, '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--js-flags=--max-old-space-size=8192', '--autoplay-policy=no-user-gesture-required'] });
   const s = await t.newPage({ viewport: { width: en, height: boy }, deviceScaleFactor: 1 }); s.setDefaultTimeout(0);
   const hatalar = [], gorulen = new Map();
   s.on('console', m => { const x = m.text(); if (m.type() === 'error' || m.type() === 'warning') { if (/GPU stall due to ReadPixels|willReadFrequently/.test(x)) return; hatalar.push(x); const kn = x.slice(0, 160), kac = (gorulen.get(kn) || 0) + 1; gorulen.set(kn, kac); if (kac > 2) { if (kac === 3) console.error('[...] ayni uyari yineleniyor, gerisi yazilmadi'); return; } if (!sessiz) console.error(`[${m.type()}] ${x.slice(0, 3000)}`); } else if (!sessiz) console.error('[sayfa] ' + x.slice(0, 600)); });

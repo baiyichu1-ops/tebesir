@@ -3,6 +3,7 @@
 // v: gövde vuruşları (yazılış sırasıyla), e: sonra dönülüp konanlar (nokta, çizgi, kuyruk), b: soldan bağ türü (d dik sap, e, u uzun ilmek), c: tabandan sağa bağ verir.
 // yer: 'bas' yalnız kelime başı, 'son' yalnız kelime sonu, 'ara' yalnız sağa bağlanırken. w: sıklık. sb/sa: önündeki/ardındaki ek boşluk.
 import { DIL } from '../cekirdek/dil.js';
+import { HANZI } from './hanzi.js';
 const f3 = x => +x.toFixed(3);
 const dn = (x, u = 1) => `${x},0.29@-90 ${f3(x + 0.17)},0.0@4 > ${f3(x + 0.17 + 0.19 * u)},${f3(0.19 * u)}@62`;        // taban dönüşü + çıkış
 const nk = (x, y) => `*${f3(x + 0.012)},${y}@200 ${f3(x - 0.008)},${f3(y - 0.045)}@-88 ${f3(x + 0.018)},${f3(y - 0.09)}@0 ${f3(x + 0.04)},${f3(y - 0.045)}@90 ${f3(x + 0.022)},${f3(y - 0.012)}@170`;   // nokta: bas, hafif çevir
@@ -142,5 +143,6 @@ HARF.İ = tur('I', [nk(0.13, 2.03)]); HARF.Ü = tur('U', [nk(0.36, 2.02), nk(0.7
 HARF.Ç = tur('C', [CENGEL(0.66, -0.03)]); HARF.Ş = tur('S', [CENGEL(0.46, -0.03)]); HARF.Ğ = tur('G', ['0.40,2.05@-74 0.68,1.84@0 0.96,2.08@74']);
 
 export const BAGLANIR = { g: 0.55, ğ: 0.45, y: 0.55, k: 0.75, c: 0.7, ç: 0.5, e: 1.1, t: 0.8 };   // sağa bağlanma isteği (1 = olağan)
-// İngilizcede tek başına duran büyük I küçük l'ye benzer (AI -> Al): iki ucuna kısa çizgi. Kesme de sonraki t'nin çizgisine yapışmasın.
-if (DIL === 'en') { HARF.I = [{ v: ['0.35,1.65@-91 0.32,0.02@-91'], e: ['0.03,1.655@3 0.66,1.68@2', '0.0,0.0@2 0.64,0.02@3'], sa: -0.10 }, { v: ['0.33,1.64@-90 0.32,0.01@-92'], e: ['0.02,1.64@4 0.68,1.665@1', '-0.02,0.015@1 0.62,0.0@3'], sa: -0.10 }]; HARF["'"] = [{ v: ['0.14,1.76@-95 0.07,1.42@-108'], sb: 0.12, sa: 0.26 }]; }
+// İngilizce ve Çincede tek başına duran büyük I küçük l'ye benzer (AI -> Al): iki ucuna kısa çizgi. Kesme de sonraki t'nin çizgisine yapışmasın.
+if (DIL === 'en' || DIL === 'zh') { HARF.I = [{ v: ['0.35,1.65@-91 0.32,0.02@-91'], e: ['0.03,1.655@3 0.66,1.68@2', '0.0,0.0@2 0.64,0.02@3'], sa: -0.10 }, { v: ['0.33,1.64@-90 0.32,0.01@-92'], e: ['0.02,1.64@4 0.68,1.665@1', '-0.02,0.015@1 0.62,0.0@3'], sa: -0.10 }]; HARF["'"] = [{ v: ['0.14,1.76@-95 0.07,1.42@-108'], sb: 0.12, sa: 0.26 }]; }
+if (DIL === 'zh') Object.assign(HARF, HANZI);

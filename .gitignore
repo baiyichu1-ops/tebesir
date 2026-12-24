@@ -4,6 +4,7 @@ _film/
 final/
 ses/_ara/
 ses/_ara-en/
+ses/_ara-zh/
 ses/*.wav
 bake/_cikti/
 __pycache__/

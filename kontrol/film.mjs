@@ -6,9 +6,10 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 const { MODULLER } = await import('../src/moduller.js'), plan = await import('../src/cekirdek/plan.js');
 const klasor = path.resolve(KOK, arg('klasor', '_film/a')), en = +arg('en', 1920), boy = en * 9 / 16, alt = +arg('alt', 16), parca = +arg('parca', 6), fps = +arg('fps', 60), bas = +arg('bas', 0), son = Math.min(+arg('son', plan.FILM_SURE), plan.FILM_SURE), mbit = +arg('mbit', 60);
 fs.mkdirSync(klasor, { recursive: true });
+const ek = process.env.TEB_DIL && process.env.TEB_DIL !== 'tr' ? '-' + process.env.TEB_DIL : '';
 if (arg('birlestir', false)) {
   const f = fs.readdirSync(klasor).filter(x => /^p\d+\.h264$/.test(x)).sort(), tum = path.join(klasor, 'tum.h264'); fs.writeFileSync(tum, ''); for (const x of f) fs.appendFileSync(tum, fs.readFileSync(path.join(klasor, x)));
-  const cikti = path.resolve(KOK, arg('cikti', 'final/film.mp4')), ses = path.resolve(KOK, arg('ses', 'ses/film.wav')); fs.mkdirSync(path.dirname(cikti), { recursive: true });
+  const cikti = path.resolve(KOK, arg('cikti', `final/film${ek}.mp4`)), ses = path.resolve(KOK, arg('ses', `ses/film${ek}.wav`)); fs.mkdirSync(path.dirname(cikti), { recursive: true });
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-r', String(fps), '-f', 'h264', '-i', tum, ...(fs.existsSync(ses) ? ['-i', ses] : []), '-map', '0:v', ...(fs.existsSync(ses) ? ['-map', '1:a', '-c:a', 'aac', '-b:a', '256k'] : []),
     ...(arg('kopya', false) ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'slow', '-crf', String(arg('crf', 17)), '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-tune', 'grain', '-maxrate', '40M', '-bufsize', '80M']), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart', '-shortest', cikti], { stdio: 'inherit' });
   console.log(cikti, (fs.statSync(cikti).size / 1e6).toFixed(1), 'MB'); process.exit(0);

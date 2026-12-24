@@ -7,6 +7,7 @@ import { Z, yum, oran } from '../cekirdek/plan.js';
 import * as G from '../cekirdek/glsl.js';
 import { DIL } from '../cekirdek/dil.js';
 import { TARIH_EN } from '../cekirdek/ingilizce.js';
+import { TARIH_ZH } from '../cekirdek/cince.js';
 export const KESIK = 40, KESIK_DOLU = 0.56;                         // m: kesik çizginin aralığı ve dolu oranı
 /** Çizginin s metreye vardığı T */
 export const varisT = s => { let [a, b] = CIZGI.dere; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; cizgiS(m) < s ? a = m : b = m; } return (a + b) / 2; };
@@ -29,8 +30,8 @@ export async function kur(b) {
   const isikli = { U: b.isik.U, glsl: b.isikGLSL };
   const L = YAZILAR.filter(y => y.yer !== 'tahta').map(y => { const ic = y.yer === 'pencereDuvari', l = new b.yazi.Levha([{ vurus: y.dizi.vurus, kutu: y.dizi.kutu, T0: y.T, kalin: y.kalin }], y.d, { pm: ic ? 1600 : 1400 / Math.max(0.5, y.d.H / 1.6), isikli: ic ? isikli : null, parlak: ic ? 1.35 : y.yer === 'oda' ? 0.95 : 0.62 }); l.o.renderOrder = 20; kok.add(l.o); return { y, l }; });
   // yolda ölçüm tarihleri: çizginin sağında, yol yazısı gibi boyuna uzatılmış; tebeşir geçerken bir anda yazılır
-  const YOL_YAZI = OLCUM.filter(o => o.s > 13 && o.s < 470).map((o, i) => { const q = yolda(o.s, {}), sag = q.t.clone().cross(q.n).normalize(), T0 = varisT(o.s) - 0.06, boy = 0.40, dizi = b.yazi.diz(DIL === 'en' ? TARIH_EN[o.tarih] : o.tarih, { x: 0.62, y: 0.02, boy, sure: 0.22, tohum: 401 + i }), cizik = { x: new Float32Array([-0.34, 0.40]), y: new Float32Array([0, 0]), p: new Float32Array([1, 1]), t: new Float32Array([0, 0.04]) }; dizi.kutu.x0 = Math.min(dizi.kutu.x0, -0.4);
-    const l = new b.yazi.Levha([{ vurus: [...dizi.vurus, cizik], kutu: dizi.kutu, T0, kalin: 0.075 }], { o: q.p.clone().addScaledVector(q.n, 0.012), u: sag, v: q.t.clone().multiplyScalar(2.6) }, { pay: 0.12, pm: 260, parlak: 1.0 }); l.o.renderOrder = 4; kok.add(l.o); return { l, T0 }; });
+  const YOL_YAZI = OLCUM.filter(o => o.s > 13 && o.s < 470).map((o, i) => { const q = yolda(o.s, {}), sag = q.t.clone().cross(q.n).normalize(), T0 = varisT(o.s) - 0.06, boy = 0.40, tarih = DIL === 'zh' ? (TARIH_ZH[o.tarih] ?? o.tarih) : DIL === 'en' ? TARIH_EN[o.tarih] : o.tarih, dizi = b.yazi.diz(tarih, { x: 0.62, y: 0.02, boy, sure: 0.22, tohum: 401 + i }), cizik = { x: new Float32Array([-0.34, 0.40]), y: new Float32Array([0, 0]), p: new Float32Array([1, 1]), t: new Float32Array([0, 0.04]) }; dizi.kutu.x0 = Math.min(dizi.kutu.x0, -0.4);
+    const l = new b.yazi.Levha([{ vurus: [...dizi.vurus, cizik], kutu: dizi.kutu, T0, kalin: DIL === 'zh' ? 0.062 : 0.075 }], { o: q.p.clone().addScaledVector(q.n, 0.012), u: sag, v: q.t.clone().multiplyScalar(2.6) }, { pay: 0.12, pm: 260, parlak: 1.0 }); l.o.renderOrder = 4; kok.add(l.o); return { l, T0 }; });
   return { ad: 'olcu', kok, etkin: T => T > Z('taskin', 10) && T < Z('delik', 3), guncelle(T) { u.uS.value = cizgiS(T); u.gece.value = yum(Z('dere', 2.5), Z('dere', 7), T); cz.visible = u.uS.value > 7.5; for (const { y, l } of L) { l.o.visible = T > y.T && T < y.son + 1; l.u.sol.value = yum(y.son, y.son + 0.9, T); } for (const { l, T0 } of YOL_YAZI) l.o.visible = T > T0 && T < Z('karsi', 3); },
     once(r, kam, T) { for (const { y, l } of L) if (l.o.visible) l.guncelle(r, Math.min(T, y.T1 + 1)); for (const { l, T0 } of YOL_YAZI) if (l.o.visible) l.guncelle(r, Math.min(T, T0 + 1)); } };
 }

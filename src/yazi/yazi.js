@@ -7,10 +7,11 @@ import * as G from '../cekirdek/glsl.js';
 import { DIL, dilde } from '../cekirdek/dil.js';
 export { rastgele };
 
-const ARA = 0.46, ARA_BAG = 0.52, ARA_KELIME = dilde(1.0, 1.24), EN_AZ = 0.21;          // optik boşluk hedefleri (x-yüksekliği)
+const ARA = 0.46, ARA_BAG = 0.52, ARA_KELIME = dilde(1.0, 1.24, 0.58), EN_AZ = 0.21;          // optik boşluk hedefleri (x-yüksekliği)
 const BAG = { d: 0.62, e: 0.64, u: 0.42 };                                   // bağlanma olasılığı
 const IS = Object.fromEntries(['A', 'B', 'L', 'yon', 'hz', 'T'].map(a => [a, new Float64Array(4096)])), SECILEN = new Int32Array(65536);   // ortak iş tamponları
 const SIKI = DIL === 'en' ? { It: 0.15, cm: 0.10, ' 1': 0.24 } : {};   // İngilizcede ikili düzeltmeler (x-yüksekliği)
+const CJK = c => /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/.test(c);
 const harfi = c => HARF[c] || (console.warn('harf yok:', c), HARF['-']);
 
 /** Bir satırı harf seçimi + bağ + optik aralıkla yerleştirir: [{ c, h (harf çeşidi), x, sol/sag (bağlı mı), bas/bit (kelime başı/sonu) }], .en */
@@ -22,7 +23,7 @@ function yerlestir(s, R, tit, son = {}, cesit = null) {
     const sol = i > 0 && bagli[i - 1], sag = bagli[i], bas = i === 0 || hr[i - 1] === ' ', bit = i === n - 1 || hr[i + 1] === ' ' || !/[\p{L}\d]/u.test(hr[i + 1]);
     const L = harfi(c), uy = L.map((v, k) => k).filter(k => { const v = L[k]; return (!sol || (v.b && v.yer !== 'bas')) && (sag ? v.c && v.yer !== 'son' : v.yer !== 'ara') && (v.yer !== 'son' || bit) && (v.yer !== 'bas' || bas); }); let k = uy[0] ?? 0; const r1 = R(), r2 = R();
     if (uy.length > 1 && r1 < tit) { const ad = uy.filter(q => q !== son[c]), t = ad.reduce((q, z) => q + (L[z].w ?? 1), 0); let r = r2 * t; for (const q of ad) { r -= L[q].w ?? 1; if (r <= 0) { k = q; break; } } } if (cesit) k = cesit(c, i) ?? k; son[c] = k; const h = L[k];
-    if (on) x += (h.sb || 0) + (on.h.sa || 0) + (SIKI[hr[i - 1] + c] || 0) + (DIL === 'en' && bosluk && hr[i - 2] === ',' ? 0.14 : 0) + ara(on.h, h, bosluk ? ARA_KELIME + (bosluk - 1) * 0.8 : sol ? ARA_BAG : ARA, bosluk ? 0.4 : sol ? 0.10 : EN_AZ, bosluk ? 0.72 : 0) * (1 + (R() - 0.5) * 0.05 * tit); else x = 0.03 - yan(h).x0;
+    if (on) { const ikisiZh = DIL === 'zh' && (CJK(on.c) || CJK(c)), hedef = bosluk ? ARA_KELIME + (bosluk - 1) * 0.8 : sol ? ARA_BAG : ikisiZh ? 0.36 : ARA, enAz = bosluk ? 0.4 : sol ? 0.10 : ikisiZh ? 0.16 : EN_AZ; x += (h.sb || 0) + (on.h.sa || 0) + (SIKI[hr[i - 1] + c] || 0) + (DIL === 'en' && bosluk && hr[i - 2] === ',' ? 0.14 : 0) + ara(on.h, h, hedef, enAz, bosluk ? (DIL === 'zh' ? 0.42 : 0.72) : 0) * (1 + (R() - 0.5) * 0.05 * tit); } else x = 0.03 - yan(h).x0;
     on = { c, h, x, sol, sag, bas, bit }; o.push(on); bosluk = 0;
   });
   o.en = on ? on.x + yan(on.h).x1 : 0; return o;
@@ -33,12 +34,18 @@ function yerlestir(s, R, tit, son = {}, cesit = null) {
  * secenek: x, y (taban çizgisi), boy (x-yüksekliği), hizala 'sol|orta|sag', sure (toplam), hiz (harf/sn, sure yoksa), egim, titreme (1 insan eli, 0 kusursuz makine eli), tohum, satirAra (boy cinsinden), enCok (m)
  * döner: { vurus:[{ x, y, p (basınç), t (sn), k (kalınlık çarpanı) : Float32Array }], sure, en, kutu, uc(t) }
  */
-export function diz(metin, { x = 0, y = 0, boy = 0.1, hizala = 'sol', sure = null, hiz = 4, egim = 0.11, titreme = 1, tohum = 1, satirAra = 2.6, enCok = Infinity, dugumVer = false, cesit = null } = {}) {
+export function diz(metin, { x = 0, y = 0, boy = 0.1, hizala = 'sol', sure = null, hiz = 4, egim = DIL === 'zh' ? 0.055 : 0.11, titreme = 1, tohum = 1, satirAra = 2.6, enCok = Infinity, dugumVer = false, cesit = null } = {}) {
   const tit = kis(titreme, 0, 2), R = rastgele(tohum * 7919 + metin.length), CAN = 1.8 * Math.min(tit, 1) + 0.9 * Math.max(0, tit - 1), g = s => (R() + R() + R() - 1.5) / 1.5 * s * CAN, satirlar = [], sonCesit = {};
-  for (const parca of metin.split('\n')) { let s = ''; for (const k of parca.split(' ')) { const d = s ? s + ' ' + k : k; if (s && yerlestir(d, rastgele(1), 0).en * boy > enCok) { satirlar.push(s); s = k; } else s = d; } satirlar.push(s); }
+  for (const parca of metin.split('\n')) {
+    if (DIL === 'zh' && enCok < Infinity) {
+      let s = ''; for (const ch of [...parca]) { const d = s + ch; if (s && !'，。？！：、'.includes(ch) && yerlestir(d, rastgele(1), 0).en * boy > enCok) { satirlar.push(s); s = ch; } else s = d; } satirlar.push(s);
+    } else {
+      let s = ''; for (const k of parca.split(' ')) { const d = s ? s + ' ' + k : k; if (s && yerlestir(d, rastgele(1), 0).en * boy > enCok) { satirlar.push(s); s = k; } else s = d; } satirlar.push(s);
+    }
+  }
   const dizi = satirlar.map(s => yerlestir(s, R, tit, sonCesit, cesit)), kayma = dizi.map(h => hizala === 'orta' ? -h.en / 2 : hizala === 'sag' ? -h.en : 0);
   // satırlar sıkışıksa üst satırın kuyruğu alttakinin uzun harfine binmesin: usta el alt satırı biraz kaydırır
-  if (satirAra < 2.7) for (let si = 1; si < dizi.length; si++) {
+  if (satirAra < 2.7 && DIL !== 'zh') for (let si = 1; si < dizi.length; si++) {
     const uc = (h, k, a, b, dy) => h.flatMap(q => { const v = yan(q.h), o = []; for (let i = a; i < b; i++) if (v.sag[i] > -8) { const y0 = -0.75 + i * 0.1; const il = q.sol && q.h.b === 'u' && y0 > 1.1 ? 0.24 : 0; o.push([q.x + k + v.sol[i] + y0 * egim, q.x + k + v.sag[i] + il + y0 * egim, y0 + dy]); } return o; });
     const ust = uc(dizi[si - 1], kayma[si - 1], 0, 8, satirAra), alt = uc(dizi[si], kayma[si], 8, 27, 0), carp = k => { let t = 0; for (const p of ust) for (const q of alt) if (Math.abs(p[2] - q[2]) < 0.13) t += Math.max(0, 0.16 + Math.min(p[1], q[1] + k) - Math.max(p[0], q[0] + k)); return t; };
     const ol = hizala === 'orta' ? 10 : 4; let en = 1e9, iyi = 0; for (let i = -ol; i <= ol; i++) { const m = carp(i * 0.1) + Math.abs(i) * (hizala === 'orta' ? 0.03 : 0.07); if (m < en - 1e-9) { en = m; iyi = i * 0.1; } } if (si === 1 && hizala === 'orta') { kayma[0] -= iyi * 0.4; kayma[1] += iyi * 0.6; } else kayma[si] += iyi; }
@@ -49,8 +56,8 @@ export function diz(metin, { x = 0, y = 0, boy = 0.1, hizala = 'sol', sure = nul
     let acik = null, bekle = [];
     const yolla = v => ham.push({ ...v, si, taban, boyu, yat, tirman, X0, orta });
     h.forEach((q, i) => {
-      const V = q.h.v.map(oku), E = (q.h.e || []).map(oku), y0 = yan(q.h), cx = (y0.x0 + y0.x1) / 2, sx = 1 + g(0.045), sy = 1 + g(0.028), dy = g(0.022), don = g(0.022);
-      const yer = p => { const a = (p.x - cx) * sx + g(0.016), b = p.y * sy + g(0.014) * (p.y > 0.05 ? 1 : 0.7); return { ...p, x: q.x + cx + a + b * don, y: b + dy, g: p.g === null ? null : p.g + g(4), c: p.c === null ? null : p.c + g(4), t: p.t * (1 + g(0.05)) }; };
+      const V = q.h.v.map(oku), E = (q.h.e || []).map(oku), y0 = yan(q.h), cx = (y0.x0 + y0.x1) / 2, zh = CJK(q.c), sx = 1 + g(zh ? 0.032 : 0.045), sy = 1 + g(zh ? 0.024 : 0.028), dy = g(0.022), don = g(zh ? 0.018 : 0.022), nj = zh ? 0.52 : 1;
+      const yer = p => { const a = (p.x - cx) * sx + g(0.016 * nj), b = p.y * sy + g(0.014 * nj) * (p.y > 0.05 ? 1 : 0.7); return { ...p, x: q.x + cx + a + b * don, y: b + dy, g: p.g === null ? null : p.g + g(4), c: p.c === null ? null : p.c + g(4), t: p.t * (1 + g(0.05)) }; };
       V.forEach((v, k) => {
         let D = v.d.map(yer), z = v.z; const ilk = k === 0, sonu = k === V.length - 1;
         if (z < D.length) { if (sonu && q.sag) D = D.slice(0, z); else { const a = D[z - 1], o = q.bit ? 1.12 + g(0.2) : 0.82 + g(0.15); for (let j = z; j < D.length; j++) { D[j].x = a.x + (D[j].x - a.x) * o; D[j].y = a.y + (D[j].y - a.y) * o; } } } if (z > D.length) z = D.length;
@@ -102,7 +109,7 @@ export function diz(metin, { x = 0, y = 0, boy = 0.1, hizala = 'sol', sure = nul
 /** Zaman: vuruşlar arasına kalkış yayları koyar, toplamı süreye oturtur, ucun yerini veren uc(t)'yi kurar. */
 function bitir(vurus, { sure, hiz, metin, boy, kutu, x, y, tit, dugum }) {
   const kalkis = []; let t = 0; const yonu = (v, i, j) => { const dx = v.x[j] - v.x[i], dy = v.y[j] - v.y[i], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
-  vurus.forEach((v, i) => { const n = v.x.length; if (i) { const o = vurus[i - 1], m = o.x.length - 1, d = Math.hypot(v.x[0] - o.x[m], v.y[0] - o.y[m]) / boy, s = 0.42 + 0.42 * Math.pow(d, 0.8) + (d > 0.95 ? 0.35 : 0), e = Math.min(0.9, 0.25 + 0.5 * d) * boy; kalkis.push({ a: t, b: t + s, p: [o.x[m], o.y[m]], q: [v.x[0], v.y[0]], u: yonu(o, Math.max(0, m - 2), m).map(c => c * e), w: yonu(v, 0, Math.min(2, n - 1)).map(c => c * e), h: Math.min(0.36, 0.09 + 0.13 * d) }); t += s; } for (let j = 0; j < n; j++) v.t[j] += t; t = v.t[n - 1]; });
+  vurus.forEach((v, i) => { const n = v.x.length; if (i) { const o = vurus[i - 1], m = o.x.length - 1, d = Math.hypot(v.x[0] - o.x[m], v.y[0] - o.y[m]) / boy, s = DIL === 'zh' ? 0.14 + 0.20 * Math.pow(d, 0.75) + (d > 1.35 ? 0.28 : 0) : 0.42 + 0.42 * Math.pow(d, 0.8) + (d > 0.95 ? 0.35 : 0), e = Math.min(0.9, 0.25 + 0.5 * d) * boy; kalkis.push({ a: t, b: t + s, p: [o.x[m], o.y[m]], q: [v.x[0], v.y[0]], u: yonu(o, Math.max(0, m - 2), m).map(c => c * e), w: yonu(v, 0, Math.min(2, n - 1)).map(c => c * e), h: Math.min(0.36, 0.09 + 0.13 * d) }); t += s; } for (let j = 0; j < n; j++) v.t[j] += t; t = v.t[n - 1]; });
   { const m = Math.min(1, tit), top = Math.max(1e-6, t), IS = 0.055, F = u => u + 0.9 * m * IS * (1 - Math.exp(-u / IS)); for (const v of vurus) for (let i = 0; i < v.t.length; i++) v.t[i] = F(v.t[i] / top) * top; for (const k of kalkis) { k.a = F(k.a / top) * top; k.b = F(k.b / top) * top; } t = F(1) * top; }   // ısınma: el cümleye yavaş girer
   const hedef = sure ?? [...metin.replace(/\s/g, '')].length / hiz, o = hedef / Math.max(1e-6, t); for (const v of vurus) for (let i = 0; i < v.t.length; i++) v.t[i] *= o; for (const k of kalkis) { k.a *= o; k.b *= o; }
   const Z = vurus.map(v => Float32Array.from(v.t)), kesik = Z.map(z => z[0]);   // uc() kendi zaman kopyasını kullanır: dışarıda v.t değiştirilse de tutarlı kalır

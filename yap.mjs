@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// Tek dosyalık, internetsiz açılan sunumu derler: index.html   (--dil en : index-en.html, sesi varlik/ses-en)
+// Tek dosyalık, internetsiz açılan sunumu derler: index.html   (--dil en : index-en.html, --dil zh : index-zh.html)
 import fs from 'node:fs'; import path from 'node:path'; import { derle, arg, KOK } from './kontrol/tarayici.mjs'; import { MODULLER } from './src/moduller.js';
-const EN = process.env.TEB_DIL === 'en', EK = EN ? '-en' : '', S = EN ? { dil: 'en', ad: 'Chalk', acilmadi: 'Could not open: ', ipucu: ['right arrow: next', 'left arrow: rewind', 'F: full screen', 'A: autoplay', 'draw on the board with the mouse'] }
+const DIL = process.env.TEB_DIL === 'en' ? 'en' : process.env.TEB_DIL === 'zh' ? 'zh' : 'tr', EK = DIL === 'tr' ? '' : '-' + DIL;
+const S = DIL === 'zh'
+  ? { dil: 'zh-CN', ad: '奇点', acilmadi: '无法打开：', ipucu: ['右方向键 前进', '左方向键 回退', 'F 全屏', 'A 自动播放', '鼠标可在黑板上书写'] }
+  : DIL === 'en'
+  ? { dil: 'en', ad: 'Chalk', acilmadi: 'Could not open: ', ipucu: ['right arrow: next', 'left arrow: rewind', 'F: full screen', 'A: autoplay', 'draw on the board with the mouse'] }
   : { dil: 'tr', ad: 'Tebeşir', acilmadi: 'Açılamadı: ', ipucu: ['sağ ok ilerler', 'sol ok geri sarar', 'F tam ekran', 'A kendi oynar', 'fareyle tahtaya yaz'] };
 const adlar = Object.keys(MODULLER), sesK = path.join(KOK, 'varlik', 'ses' + EK), sesler = fs.existsSync(sesK) ? fs.readdirSync(sesK).filter(f => /\.(m4a|mp3)$/.test(f)) : [], sesVar = fs.existsSync(path.join(KOK, 'src/cekirdek/ses.js')) && sesler.length;
 const giris = `import { sunum } from './ana.js';\n${adlar.map((a, i) => `import * as m${i} from '${MODULLER[a]}';`).join('\n')}\n${sesVar ? `import { Ses } from './cekirdek/ses.js';\n${sesler.map((f, i) => `import s${i} from '../varlik/ses${EK}/${f}';`).join('\n')}` : 'const Ses = null;'}\nwindow.TEB = sunum({ ${adlar.map((a, i) => `${a}: m${i}`).join(', ')} }, { Ses, sesler: ${sesVar ? `{ ${sesler.map((f, i) => `${JSON.stringify(f.replace(/\.\w+$/, ''))}: s${i}`).join(', ')} }` : 'null'} }); window.TEB.catch(e => { document.getElementById('perde').textContent = ${JSON.stringify(S.acilmadi)} + e.message; console.error(e); });`;
