@@ -104,7 +104,10 @@ export async function kur(b) {
 
   // ---- birikim dokusunun durumu
   const D = { faz: -1, T: -1e9, el: [], sildi: false }; let mipKirli = true;
-  const filmParca = (Ta, Tb) => { let n = V[D.faz].ciz(r, rt, bos, PEN, tek, Ta, Tb); if (D.faz === 2 && !b.elSildi && Tb > SIL_T[0]) { const i0 = silme.n; for (const s of SB) if (s[0] > Ta && s[0] <= Tb) silme.ekle(s[1], s[2], s[3], s[4], s[5], 1); if (silme.n > i0) { silme.ciz(r, rt, i0, silme.n); n++; } } if (n) mipKirli = true; };
+  const filmParca = (Ta, Tb) => {
+    if (D.faz === 2 && !b.elSildi && Ta < SIL_T[1] && Tb > SIL_T[1]) { filmParca(Ta, SIL_T[1]); filmParca(SIL_T[1], Tb); return; }
+    let n = V[D.faz].ciz(r, rt, bos, PEN, tek, Ta, Tb); if (D.faz === 2 && !b.elSildi && Tb > SIL_T[0] && Ta < SIL_T[1]) { const i0 = silme.n; for (const s of SB) if (s[0] > Ta && s[0] <= Tb) silme.ekle(s[1], s[2], s[3], s[4], s[5], 1); if (silme.n > i0) { silme.ciz(r, rt, i0, silme.n); n++; } } if (n) mipKirli = true;
+  };
   /** Sunanın eliyle eklenen parça. d: { e, say, s, x, y, aci, bitti } */
   const elParca = (d, bitti) => {
     const N = d.e.n, n = N.length; if (d.e.tur === 'sil') { const i0 = silme.n; for (; d.say < n; d.say++) { const p = N[d.say]; if (d.say === 0) { d.x = p[0]; d.y = p[1]; d.aci = p[3] ?? d.e.aci ?? 0.2; continue; } const dx = p[0] - d.x, dy = p[1] - d.y, L = Math.hypot(dx, dy) || 1e-6; d.aci = p[3] ?? d.aci + (kis(dx / L * 0.25 + dy / L * 0.5, -0.6, 0.6) - d.aci) * (1 - Math.exp(-L / 0.09)); const k = Math.max(1, Math.ceil(L / 0.012)); for (let j = 1; j <= k; j++) silme.ekle(d.x + dx * (j - 1) / k, d.y + dy * (j - 1) / k, d.x + dx * j / k, d.y + dy * j / k, d.aci, p[2] ?? 1); d.x = p[0]; d.y = p[1]; } if (silme.n > i0) { silme.ciz(r, rt, i0, silme.n); mipKirli = true; } return; }
@@ -120,7 +123,7 @@ export async function kur(b) {
   const geriSar = T => {
     let k = V[D.faz].kutu(T, D.T); const say = D.faz === 2 && !b.elSildi ? SB.reduce((n, s) => n + (s[0] <= T ? 1 : 0), 0) : 0; if (silme.n > say) { for (let i = say; i < silme.n; i++) { const c = silme.C, j = i * 4, R = 0.09; k = k || [1e9, 1e9, -1e9, -1e9]; k = [Math.min(k[0], c[j] - R, c[j + 2] - R), Math.min(k[1], c[j + 1] - R, c[j + 3] - R), Math.max(k[2], c[j] + R, c[j + 2] + R), Math.max(k[3], c[j + 1] + R, c[j + 3] + R)]; } }
     if (k) { const x = Math.max(0, Math.floor((k[0] - PEN[0]) / tek) - 1), y = Math.max(0, Math.floor((k[1] - PEN[1]) / tek) - 1), x1 = Math.min(px, Math.ceil((k[2] - PEN[0]) / tek) + 1), y1 = Math.min(py, Math.ceil((k[3] - PEN[1]) / tek) + 1);
-      if (x1 > x && y1 > y) { rt.scissor.set(x, y, x1 - x, y1 - y); rt.scissorTest = true; taban(D.faz); V[D.faz].ciz(r, rt, bos, PEN, tek, -1e9, T); if (elV.n) elV.ciz(r, rt, bos, PEN, tek, 0, 1e9, null, 0, elV.n); silme.kes(say); if (say) silme.ciz(r, rt, 0, say); rt.scissorTest = false; } }
+      if (x1 > x && y1 > y) { rt.scissor.set(x, y, x1 - x, y1 - y); rt.scissorTest = true; taban(D.faz); if (D.faz === 2 && say) { V[2].ciz(r, rt, bos, PEN, tek, -1e9, Math.min(T, SIL_T[0])); if (elV.n) elV.ciz(r, rt, bos, PEN, tek, 0, 1e9, null, 0, elV.n); silme.kes(say); silme.ciz(r, rt, 0, say); if (T > SIL_T[1]) V[2].ciz(r, rt, bos, PEN, tek, SIL_T[1], T); } else { V[D.faz].ciz(r, rt, bos, PEN, tek, -1e9, T); if (elV.n) elV.ciz(r, rt, bos, PEN, tek, 0, 1e9, null, 0, elV.n); silme.kes(say); if (say) silme.ciz(r, rt, 0, say); } rt.scissorTest = false; } }
     D.T = T; };
   function dokuGuncelle(T) {
     const f = FAZ(T), E = b.elIz || []; let bas = f !== D.faz || !!b.elSildi !== D.sildi || E.length < D.el.length; for (let i = 0; i < D.el.length && !bas; i++) if (D.el[i].e !== E[i] || E[i].n.length < D.el[i].say) bas = true;

@@ -6,7 +6,7 @@ import { ekranDuzlemi } from './kamera.js';
 import { diz } from '../yazi/yazi.js';
 import { DIL, dilde } from './dil.js';
 import { YAZI_EN, MASAL_EN } from './ingilizce.js';
-import { YAZI_ZH, MASAL_ZH } from './cince.js';
+import { YAZI_ZH, MASAL_ZH, IMZA_ZH } from './cince.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const DUZLEM = {
   tahta: { o: V(0, 0, TAHTA.z), u: V(1, 0, 0), v: V(0, 1, 0), n: V(0, 0, 1), H: 1 },
@@ -40,7 +40,10 @@ const TABAN = [
   { id: 'silgi', yer: 'tahta', metin: 'Silgi\nhala\nsende.', x: 0.34, y: 1.659, boy: 0.072, satirAra: 2.2, hizala: 'orta', T: Z('silgi', 0.9), sure: 3.6, kalin: 0.0080, son: 1e9, titreme: 1 },
 ];
 const EK_YAZI = DIL === 'zh' ? YAZI_ZH : DIL === 'en' ? YAZI_EN : null;
-export const YAZILAR = EK_YAZI ? TABAN.map(y => ({ ...y, ...EK_YAZI[y.id] })) : TABAN;
+export const YAZILAR = [
+  ...(EK_YAZI ? TABAN.map(y => ({ ...y, ...EK_YAZI[y.id] })) : TABAN),
+  ...(DIL === 'zh' ? [{ ...IMZA_ZH, T: Z('imza', 0.45), sure: 4.35 }] : []),
+];
 YAZILAR.forEach((y, i) => {
   const d = y.d = DUZLEM[y.yer], H = d.H; y.dizi = diz(y.metin, { x: y.x * H, y: y.y * H, boy: y.boy * H, hizala: y.hizala, sure: y.sure, tohum: 11 + i * 7, satirAra: y.satirAra, titreme: y.titreme });
   if (y.hizlan) { const s = y.sure, k = y.hizlan, f = t => s * (1 - Math.pow(1 - t / s, 1 / k)); void f; for (const v of y.dizi.vurus) for (let j = 0; j < v.t.length; j++) v.t[j] = s * Math.pow(v.t[j] / s, 1 / k); const eski = y.dizi.uc; y.dizi.uc = t => { const o = eski(s * Math.pow(kis(t / s), k)); o.hiz *= k * Math.pow(Math.max(1e-3, kis(t / s)), k - 1); return o; }; }

@@ -11,7 +11,7 @@ export const YAZI_ZH = {
   varmis: { metin: '从前有座山，山里有座', y: 1.33, boy: 0.120, kalin: 0.0108 },
   yokmus: { metin: '庙。', x: -0.065, y: 1.33, boy: 0.120, kalin: 0.0108 },
   tahmin: { metin: 'AI 猜出了下一个字。', y: 1.02, boy: 0.095, kalin: 0.0086 },
-  evvel: { metin: '庙里有个老和尚，给小和尚讲故事：从前有座山，山里有座庙，推开窗，望远方，走了一小步，又走了很远，翻山越岭', y: 0.905, boy: 0.038, kalin: 0.0038 },
+  evvel: { metin: '庙里有个老和尚，给小和尚讲故事：从前有座山，山里有座庙，推开窗，望远方，走了一小步，又走了很远，翻山越岭直抵海边，走了春夏又秋冬，我们回头望去，原来才走出一指宽。庙里有个老和尚，给小和尚讲故事：从前有座山，山里有座庙，推开窗，望远方', y: 0.905, boy: 0.042, kalin: 0.0044 },
   okudun: { metin: '你看清了吗？', y: 1.52, boy: 0.180, kalin: 0.0150 },
   arpa: { metin: '不过一指宽。', boy: 0.024, kalin: 0.0028 },
   arpa2: { metin: '2019年：3秒的工作量', boy: 0.0180, kalin: 0.0022 },
@@ -28,6 +28,20 @@ export const YAZI_ZH = {
   kendi: { metin: '倘若这支粉笔，\n画出了更好的自己？', y: 0.32, boy: 0.066, satirAra: 2.35, kalin: 0.0102 },
   tekillik: { metin: '技术奇点。', x: 0, y: -0.04, boy: 0.125, kalin: 0.0096 },
   silgi: { metin: '黑板擦\n还在\n你手里。', x: 0.34, y: 1.665, boy: 0.062, satirAra: 2.35, kalin: 0.0068 },
+};
+
+/** Sonda silgi tahtayı sildikten sonra elle çizilen marka imzası */
+export const IMZA_ZH = {
+  id: 'imza',
+  yer: 'tahta',
+  metin: '\uE001AHA.LAB    2027  KEEP  CREATING',
+  x: 0.0,
+  y: 1.04,
+  boy: 0.066,
+  hizala: 'orta',
+  kalin: 0.0084,
+  son: 1e9,
+  titreme: 0.55,
 };
 
 /** Uzaydaki anket sözleri */

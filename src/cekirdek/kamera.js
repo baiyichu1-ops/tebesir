@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Z, ADIM, kis, yum, yum5, oran, kar } from './plan.js';
 import { yolda, KIYI, DENIZ_Y, YOL, SINIF, PENCERE } from './dunya.js';
-import { dilde } from './dil.js';
+import { DIL, dilde } from './dil.js';
 // anahtar: { T, p, h (bakılan), o (odak noktası, yoksa h), fov, a (mercek çapı m), e (pozlama EV), el (titreme), dur }
 // p, h, o sabit [x,y,z] ya da (T) => [x,y,z] olabilir. Aradaki yol kübik; dur:1 olan anahtarda hız sıfır.
 let uc = () => [0, 1.5, 0], cizgiS = () => 0; export const ucBagla = (f, s) => { uc = f; cizgiS = s; };
@@ -28,6 +28,7 @@ export const DURAK = {   // adım sonu kareleri: yazılar buna göre yerleşir
   donus: { p: [0.35, 1.55, 3.1], h: [0.10, 1.55, 0], fov: 34, a: 0.012, e:0.35 },
   silgi: { p: [0.40, 1.54, 2.05], h: [0.35, 1.55, 0], fov: 34, a: 0.012, e:0.35 },
   sil: { p: [0.02, 1.53, 3.55], h: [-0.02, 1.54, 0], fov: 34, a: 0.012, e:0.35 },
+  imza: { p: [0.0, 1.48, 3.70], h: [0.0, 1.46, 0], fov: 34, a: 0.012, e: 0.35 },
   zil: { p: [0.75, 1.42, 6.6], h: [0.05, 1.45, 0], fov: 36, a: 0.012, e:0.35 },
 };
 const D = (ad, ek = {}) => ({ T: ADIM[ad].T1, ...DURAK[ad], dur: 1, el: 1, ...ek });
@@ -93,7 +94,7 @@ function kur() {
     { T: Z('suru', 13.0), ...DURAK.suru, p: SK(250.007, 97.992, 1155.04), el: 0.4 },
     D('suru', { el: 0.4 }), { T: Z('delik', 3.8), ...DURAK.suru, p: SK(249.86, 98.16, 1154.18), dur: 1, el: 0.5 },
     { T: Z('donus', 0), p: [0.35, 1.555, 2.75], h: [0.10, 1.555, 0], fov: 34, a: 0.012, e: 0.35, el: 1, dur: 1 },   // uzaydan devralırken tahtanın önünde
-    D('donus'), D('silgi'), D('sil'), D('zil'),
+    D('donus'), D('silgi'), D('sil'), ...(DIL === 'zh' ? [D('imza')] : []), D('zil'),
   ];
   for (const k of K) { const f = v => typeof v === 'function' ? v : () => v; k.P = f(k.p); k.H = f(k.h); k.O = k.o ? f(k.o) : null; k.a ??= 0.01; k.e ??= 0; k.el ??= 1; }
 }

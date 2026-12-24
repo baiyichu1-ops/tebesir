@@ -15,7 +15,7 @@ export function tabloKur() {
   const surdur = (ornek, tur) => { for (let i = 1; i < ornek.length; i++) { const a = ornek[i - 1], b = ornek[i], n = 0.5 * (a.r + b.r) * (b.T - a.T); if (n > 0) P.push({ T0: a.T, T1: b.T, n, a: a.d, b: b.d, tur }); } };
   vur(VURUS_T, kalem(VURUS_T, 0), 26000, 80);                                                                  // ilk vuruş: TOK
   for (const is of ISLER) {
-    if (is.ad === 'bekle' || is.ad === 'dusus' || is.ad === 'vurus') continue; const dere = is.ad === 'cizgi-dere', karsi = is.ad === 'cizgi-karsi', delir = is.ad === 'delir', gok = !dere && !karsi && !delir && is.T0 > Z('dere', 8.5) && is.T0 < Z('donus', 0) || is.ad === 'okudun', tur = dere || karsi ? 4 : delir ? 6 : gok ? 5 : 0;
+    if (is.ad === 'bekle' || is.ad.startsWith('dusus') || is.ad === 'vurus') continue; const dere = is.ad === 'cizgi-dere', karsi = is.ad === 'cizgi-karsi', delir = is.ad === 'delir', gok = !dere && !karsi && !delir && is.T0 > Z('dere', 8.5) && is.T0 < Z('donus', 0) || is.ad === 'okudun', tur = dere || karsi ? 4 : delir ? 6 : gok ? 5 : 0;
     const n = Math.max(8, Math.ceil((is.T1 - is.T0) * (dere ? 720 : 400))), h = (is.T1 - is.T0) / n, S = []; let on = 0;
     for (let i = 0; i <= n; i++) {
       const T = is.T0 + i * h, k = kalem(T, 0), v = hizV(x => is.f(kis(x, is.T0, is.T1)), T, Math.min(h, 0.002)), hiz = v.length(), r = !k.temas ? 0 : dere ? 6000 * hiz + 3000 : karsi ? 60 * hiz : delir ? 16000 : 9000 + 11000 * Math.min(hiz, 2.6);
@@ -28,7 +28,7 @@ export function tabloKur() {
   // silgi
   { const [T0, T1] = SIL_T, n = 1400, h = (T1 - T0) / n, S = []; for (let i = 0; i <= n; i++) { const T = T0 + i * h, g = silgi(T, 0), v = hizV(x => silgi(kis(x, T0, T1), 0), T, 0.004), hiz = v.length(); S.push({ T, r: 38000 * Math.min(1, hiz / 1.2) + 1500, d: { p: V(g.p.x, g.p.y, TAHTA.z + 0.0005), n: V(0, 0, 1), a: V(1, 0, 0).applyQuaternion(g.q), v, L: SILGI.en * 1000 } }); } surdur(S, 2); }
   // son parça oluğa çarpar: bir belirgin, iki küçük toz
-  { const f = ISLER.find(i => i.ad === 'dusus').f, T0 = Z('silgi', 5), y0 = f(T0).p.y, yt = OLUK.y + 0.006, g = 9.81, t1 = Math.sqrt(2 * (y0 - yt) / g), v1 = g * t1 * 0.32, t2 = 2 * v1 / g, t3 = 2 * v1 * 0.35 / g; let t = 0; for (const [dt, N] of [[t1, 5200], [t2, 1500], [t3, 500]]) { t += dt; const k = f(T0 + t); k.p.y = OLUK.y + 0.0005; k.n = V(0, 1, 0); vur(T0 + t, k, N, 12, 3); } }
+  for (const is of ISLER) if (is.ad.startsWith('dusus')) { const f = is.f, T0 = is.T0, y0 = f(T0).p.y, yt = OLUK.y + 0.006, g = 9.81, t1 = Math.sqrt(2 * Math.max(0.01, y0 - yt) / g), v1 = g * t1 * 0.32, t2 = 2 * v1 / g, t3 = 2 * v1 * 0.35 / g; let t = 0; for (const [dt, N] of [[t1, 5200], [t2, 1500], [t3, 500]]) { t += dt; const k = f(T0 + t); k.p.y = OLUK.y + 0.0005; k.n = V(0, 1, 0); vur(T0 + t, k, N, 12, 3); } }
   P.sort((a, b) => a.T0 - b.T0); let E = 0; for (const p of P) { p.E = E; E += p.n; }
   const satir = Math.ceil(E / M) + 1, W = 1024, Hh = Math.ceil(satir * 4 / W), D = new Float32Array(W * Hh * 4), p = V(), n = V(), a = V(), v = V(); let j = 0;
   for (let i = 0; i < satir; i++) { const e = Math.min(i * M, E - 1e-3); while (j < P.length - 1 && P[j + 1].E <= e) j++; const q = P[j], u = kis((e - q.E) / q.n); p.lerpVectors(q.a.p, q.b.p, u); n.lerpVectors(q.a.n, q.b.n, u).normalize(); a.lerpVectors(q.a.a, q.b.a, u).normalize(); v.lerpVectors(q.a.v, q.b.v, u);

@@ -45,9 +45,9 @@ export class Motor {
       void main(){ vec4 s = vec4(0.0); float w = 0.0; for(int i=0;i<4;i++){ vec2 q = vUv + (vec2(i&1, i>>1) - 0.5)*tx; float c = coc(texture(d, q).r), k = abs(c) + 1e-3; s += vec4(min(texture(t, q).rgb, vec3(60.0)), c)*k; w += k; } o = s/w; }`, dof);
     this.gDof = new Gecis(`precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D t; uniform vec2 px; uniform float R;
       void main(){ vec4 m = texture(t, vUv); vec3 s = m.rgb*0.6; float w = 0.6; float ga = 2.39996, a0 = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))*6.2831, yakin = 0.0;
-        for(int i=1;i<64;i++){ float r = sqrt((float(i) - 0.4)/63.0)*R, a = a0 + float(i)*ga; vec4 k = texture(t, vUv + vec2(cos(a),sin(a))*r*px); float c = abs(k.a)*R;
+        for(int i=1;i<33;i++){ float r = sqrt((float(i) - 0.4)/32.0)*R, a = a0 + float(i)*ga; vec4 k = texture(t, vUv + vec2(cos(a),sin(a))*r*px); float c = abs(k.a)*R;
           float g = (k.a > m.a && k.a > 0.0) ? clamp(abs(m.a)*R - r + 1.0, 0.0, 1.0) : clamp(c - r + 1.0, 0.0, 1.0); s += k.rgb*g; w += g; if(k.a < 0.0) yakin += clamp(c - r + 1.0, 0.0, 1.0); }
-        o = vec4(s/w, clamp(yakin/16.0, 0.0, 1.0)); }`, { t: { value: null }, px, R: { value: 14 } });
+        o = vec4(s/w, clamp(yakin/8.0, 0.0, 1.0)); }`, { t: { value: null }, px, R: { value: 14 } });
     this.gDofBirles = new Gecis(`precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D t, b, d; uniform float R; ${COC}
       void main(){ vec4 k = texture(b, vUv); float c = coc(texture(d, vUv).r)*R; o = vec4(mix(texture(t, vUv).rgb, k.rgb, max(smoothstep(0.35, 1.25, abs(c)), k.a)), 1.0); }`, { t: { value: null }, b: { value: null }, d: { value: null }, yk: dof.yk, R: { value: 14 } });
     // parıltı piramidi

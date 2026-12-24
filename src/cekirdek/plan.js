@@ -1,6 +1,7 @@
 // Filmin planı. Tek kaynak burası: adımlar, süreler, metinler.
 // T  : canlandırma zamanı (sn). Sadece geçişlerde akar, duraklarda donar, geri de sarabilir.
 // ta : ortam zamanı (sn). Hep akar: toz, el titremesi, dalga, ışık kırpışması.
+import { DIL } from './dil.js';
 export const ADIMLAR = [
   //  ad          sure   bekle (yalnız filmde ve kendi kendine oynatmada)
   { ad: 'bos',    sure: 0,    bekle: 0 },     // boş sınıf, tebeşir sunanın elinde
@@ -19,7 +20,8 @@ export const ADIMLAR = [
   { ad: 'masal',  sure: 10.0, bekle: 3.6 },   // Masal mı, gerçek mi? 189 çetele
   { ad: 'donus',  sure: 10.0, bekle: 1.2 },   // Dönüp arkamıza baktık.
   { ad: 'silgi',  sure: 8.0,  bekle: 2.6 },   // Silgi hala sende.
-  { ad: 'sil',    sure: 8.2,  bekle: 1.6 },   // silgi iş başında
+  { ad: 'sil',    sure: 8.2,  bekle: DIL === 'zh' ? 0.7 : 1.6 },   // silgi iş başında
+  ...(DIL === 'zh' ? [{ ad: 'imza', sure: 5.4, bekle: 2.0 }] : []),  // marka logosu + 2027 KEEP CREATING
   { ad: 'zil',    sure: 4.0,  bekle: 0.4 },   // zil çalar, ışık söner
 ];
 { let t = 0; ADIMLAR.forEach((a, i) => { a.i = i; a.T0 = t; t += a.sure; a.T1 = t; }); }

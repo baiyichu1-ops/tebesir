@@ -12,7 +12,10 @@
 //   ses.sil(hiz, x, basinc)      sunan siliyor
 //   ses.konum()                  çalan geçişin saniyesi (yoksa null)
 //   ses.saat(ta)                 isteğe bağlı: tıkı sınıftaki saatin saniye ibresine kilitler
-import BILGI from '../../varlik/ses/bilgi.json';
+import BILGI_TR from '../../varlik/ses/bilgi.json';
+import BILGI_ZH from '../../varlik/ses-zh/bilgi.json';
+import { DIL } from './dil.js';
+const BILGI = DIL === 'zh' ? BILGI_ZH : BILGI_TR;
 const SR = 48000, kis = (x, a, b) => x < a ? a : x > b ? b : x, N = 33;
 const ACIL = Float32Array.from({ length: N }, (_, i) => Math.sin(i / (N - 1) * Math.PI / 2)), KAPAN = Float32Array.from(ACIL).reverse(), DILIM = Float32Array.from({ length: 65 }, (_, i) => Math.sin(i / 64 * Math.PI));   // eşit güçlü eğriler
 const rastgele = t => { let a = t >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let q = Math.imul(a ^ a >>> 15, 1 | a); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; };

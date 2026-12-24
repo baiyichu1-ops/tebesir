@@ -6,11 +6,11 @@ import { TAHTA } from './cekirdek/dunya.js';
 import { YAZILAR } from './cekirdek/yazilar.js';
 const { ADIMLAR, ADIM, Z, kis } = plan;
 
-export async function sunum(moduller, { Ses = null, sesler = null } = {}) {
+export async function sunum(moduller, { Ses = null, sesler = null, msaa = 4, kalite = 0.7 } = {}) {
   const tuval = document.getElementById('tuval'), perde = document.getElementById('perde'), ipucu = document.getElementById('ipucu');
   const oran = 16 / 9, enBuyuk = 1920; let olcek = 1, kilit = null;
   const boyutla = () => { const w = innerWidth, h = innerHeight, en = Math.min(w, h * oran), dpr = Math.min(devicePixelRatio || 1, 2), hedef = Math.min(enBuyuk, en * dpr) * olcek; const W = kilit ? kilit[0] : Math.round(hedef / 16) * 16, H = kilit ? kilit[1] : Math.round(W / oran); tuval.style.width = en + 'px'; tuval.style.height = en / oran + 'px'; return [W, H]; };
-  const [w0, h0] = boyutla(), u = await uygulama(moduller, { tuval, en: w0, boy: h0, msaa: 4 }), { b, motor, kam } = u, ses = Ses && sesler ? new Ses(sesler) : null, sesHazir = ses?.hazirla?.();
+  const [w0, h0] = boyutla(), u = await uygulama(moduller, { tuval, en: w0, boy: h0, msaa, kalite }), { b, motor, kam } = u, ses = Ses && sesler ? new Ses(sesler) : null, sesHazir = ses?.hazirla?.();
   const ayarla = () => { const [w, h] = boyutla(); if (w !== motor.w || h !== motor.h) { motor.boyut(w, h); b.U.uEkran.value.set(w, h); } }; addEventListener('resize', ayarla);
   const kayitModu = (acik, W = 1920, H = 1080) => { kilit = acik ? [W, H] : null; ayarla(); };
 
@@ -54,7 +54,7 @@ export async function sunum(moduller, { Ses = null, sesler = null } = {}) {
   const surel = []; let kotu = 0;
   function tik(simdi) {
     const dt = Math.min(0.05, (simdi - sonKare) / 1000), ham = simdi - sonKare; sonKare = simdi; ta += dt;
-    if (durum === 'ileri') { T += dt * hiz; if (T >= ADIMLAR[ix].T1) { T = ADIMLAR[ix].T1; durum = 'durak'; durakta = 0; hiz = 1; ses?.dur?.(ADIMLAR[ix].ad); } }
+    if (durum === 'ileri') { T += dt * hiz; if (hiz === 1 && ses) T = ADIMLAR[ix].T0 + ses.izle(T - ADIMLAR[ix].T0); if (T >= ADIMLAR[ix].T1) { T = ADIMLAR[ix].T1; durum = 'durak'; durakta = 0; hiz = 1; ses?.dur?.(ADIMLAR[ix].ad); } }
     else if (durum === 'geri') { T -= dt * hiz; if (T <= ADIMLAR[ix].T0) { ix--; if (ADIMLAR[ix].ad === 'sil' && b.elSildi) { ix--; } T = ADIMLAR[ix].T1; durum = 'durak'; durakta = 0; hiz = 1; ses?.dur?.(ADIMLAR[ix].ad); } }
     else { durakta += dt; if (otomatik && durakta >= Math.max(0.05, ADIMLAR[ix].bekle)) { if (ix < ADIMLAR.length - 1) ileri(); else otomatik = false; } }
     elGuncelle(dt); u.kare({ T, ta, adim: ix, bekleme: durum === 'durak' ? durakta : 0 }, { ornek: 1, tohum: (ta * 60) | 0 });
