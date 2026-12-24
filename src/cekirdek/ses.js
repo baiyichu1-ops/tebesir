@@ -22,9 +22,10 @@ export class Ses {
     this.v = varliklar; this.bilgi = BILGI; this.tampon = {}; this.is = {}; this.calan = null; this.yatak = null; this.sessiz = false; this.duzey = duzey; this.el = null; this.R = rastgele(7);
     try { this.c = baglam || new (globalThis.AudioContext || globalThis.webkitAudioContext)({ sampleRate: SR, latencyHint: 'interactive' }); } catch (e) { console.warn('ses kapali:', e?.message || e); this.c = null; return; }
     const c = this.c; this.ana = c.createGain(); this.ana.gain.value = duzey;                       // ana düzey -> emniyet sınırlayıcısı -> çıkış
-    const s = c.createDynamicsCompressor(), g = c.createGain(); s.threshold.value = -1.5; s.knee.value = 0; s.ratio.value = 20; s.attack.value = 0.002; s.release.value = 0.12; g.gain.value = 10 ** (-0.86 / 20); this.ana.connect(s).connect(g).connect(c.destination);
+    const s = c.createDynamicsCompressor(), g = c.createGain(); s.threshold.value = -1.5; s.knee.value = 0; s.ratio.value = 20; s.attack.value = 0.002; s.release.value = 0.12; g.gain.value = 10 ** (-0.86 / 20); this.ana.connect(s).connect(g).connect(c.destination); this.cikis = g;
     this.saatG = c.createGain(); this.saatG.gain.value = 0; this.saatG.connect(this.ana); if (!c.startRendering) c.onstatechange = () => this._uyandi();
   }
+  akis() { if (!this.c || !this.cikis || !this.c.createMediaStreamDestination) return null; if (!this._ak) { this._ak = this.c.createMediaStreamDestination(); this.cikis.connect(this._ak); } return this._ak.stream; }
   get acik() { return !!this.c; }
   /** Tarayıcı sesi ancak bir tuş ya da tıkla açar; bağlam baştan kurulu olduğu için yalnız uyandırılır, bekleyen son istek o anda yapılır. */
   uyan() { const c = this.c; if (!c || !c.resume || c.startRendering || c.state === 'running' || c.state === 'closed') return Promise.resolve(); return c.resume().then(() => this._uyandi()).catch(() => { }); }

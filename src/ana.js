@@ -8,10 +8,11 @@ const { ADIMLAR, ADIM, Z, kis } = plan;
 
 export async function sunum(moduller, { Ses = null, sesler = null } = {}) {
   const tuval = document.getElementById('tuval'), perde = document.getElementById('perde'), ipucu = document.getElementById('ipucu');
-  const oran = 16 / 9, enBuyuk = 1920; let olcek = 1;
-  const boyutla = () => { const w = innerWidth, h = innerHeight, en = Math.min(w, h * oran), dpr = Math.min(devicePixelRatio || 1, 2), hedef = Math.min(enBuyuk, en * dpr) * olcek; const W = Math.round(hedef / 16) * 16, H = Math.round(W / oran); tuval.style.width = en + 'px'; tuval.style.height = en / oran + 'px'; return [W, H]; };
-  const [w0, h0] = boyutla(), u = await uygulama(moduller, { tuval, en: w0, boy: h0, msaa: 4 }), { b, motor, kam } = u, ses = Ses && sesler ? new Ses(sesler) : null; ses?.hazirla?.();
+  const oran = 16 / 9, enBuyuk = 1920; let olcek = 1, kilit = null;
+  const boyutla = () => { const w = innerWidth, h = innerHeight, en = Math.min(w, h * oran), dpr = Math.min(devicePixelRatio || 1, 2), hedef = Math.min(enBuyuk, en * dpr) * olcek; const W = kilit ? kilit[0] : Math.round(hedef / 16) * 16, H = kilit ? kilit[1] : Math.round(W / oran); tuval.style.width = en + 'px'; tuval.style.height = en / oran + 'px'; return [W, H]; };
+  const [w0, h0] = boyutla(), u = await uygulama(moduller, { tuval, en: w0, boy: h0, msaa: 4 }), { b, motor, kam } = u, ses = Ses && sesler ? new Ses(sesler) : null, sesHazir = ses?.hazirla?.();
   const ayarla = () => { const [w, h] = boyutla(); if (w !== motor.w || h !== motor.h) { motor.boyut(w, h); b.U.uEkran.value.set(w, h); } }; addEventListener('resize', ayarla);
+  const kayitModu = (acik, W = 1920, H = 1080) => { kilit = acik ? [W, H] : null; ayarla(); };
 
   // ---- zaman ----
   // durum: 'durak' (T donuk) | 'ileri' | 'geri'. ix: ulaşılan ya da ulaşılacak durağın sırası.
@@ -57,10 +58,11 @@ export async function sunum(moduller, { Ses = null, sesler = null } = {}) {
     else if (durum === 'geri') { T -= dt * hiz; if (T <= ADIMLAR[ix].T0) { ix--; if (ADIMLAR[ix].ad === 'sil' && b.elSildi) { ix--; } T = ADIMLAR[ix].T1; durum = 'durak'; durakta = 0; hiz = 1; ses?.dur?.(ADIMLAR[ix].ad); } }
     else { durakta += dt; if (otomatik && durakta >= Math.max(0.05, ADIMLAR[ix].bekle)) { if (ix < ADIMLAR.length - 1) ileri(); else otomatik = false; } }
     elGuncelle(dt); u.kare({ T, ta, adim: ix, bekleme: durum === 'durak' ? durakta : 0 }, { ornek: 1, tohum: (ta * 60) | 0 });
-    // çözünürlük: kare süresi uzuyorsa küçült, uzun süre rahatsa büyüt
-    if (ham < 200) { surel.push(ham); if (surel.length > 45) { surel.sort((a, c) => a - c); const o = surel[22]; surel.length = 0; if (o > 19.5 && olcek > 0.55) { olcek = Math.max(0.55, olcek * 0.88); kotu++; ayarla(); } else if (o < 12.5 && olcek < 1 && kotu < 4) { olcek = Math.min(1, olcek * 1.06); ayarla(); } } }
+    // çözünürlük: kare süresi uzuyorsa küçült, uzun süre rahatsa büyüt (kayıtta sabit kalır)
+    if (!kilit && ham < 200) { surel.push(ham); if (surel.length > 45) { surel.sort((a, c) => a - c); const o = surel[22]; surel.length = 0; if (o > 19.5 && olcek > 0.55) { olcek = Math.max(0.55, olcek * 0.88); kotu++; ayarla(); } else if (o < 12.5 && olcek < 1 && kotu < 4) { olcek = Math.min(1, olcek * 1.06); ayarla(); } } }
     requestAnimationFrame(tik);
   }
+  const sifirla = () => { otomatik = false; elIz.length = 0; elSildi = b.elSildi = false; git(0); };
   git(0); u.kare({ T: 0, ta: 0, adim: 0, bekleme: 0 }, {}); perde.classList.add('acik'); setTimeout(() => ipucu.classList.add('gizli'), 9000); requestAnimationFrame(t => { sonKare = t; tik(t); });
-  return Object.assign(u, { ileri, geri, git, durumVer: () => ({ T, ta, ix, durum, otomatik, olcek, w: motor.w, h: motor.h, el: { ...el }, iz: elIz.length }), otomatikAc: () => { otomatik = true; if (durum === 'durak') ileri(); }, ses, YAZILAR });
+  return Object.assign(u, { ileri, geri, git, sifirla, kayitModu, durumVer: () => ({ T, ta, ix, durum, otomatik, olcek, w: motor.w, h: motor.h, el: { ...el }, iz: elIz.length, toplam: ADIMLAR.length }), otomatikAc: () => { otomatik = true; if (durum === 'durak') ileri(); }, otomatikKapa: () => { otomatik = false; }, ses, sesHazir, YAZILAR });
 }
